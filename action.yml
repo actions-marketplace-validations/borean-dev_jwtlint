@@ -2,7 +2,7 @@ name: JWTLint Auth & JWKS Security Gate
 author: Borea
 description: "Audit JWT tokens, JWKS keysets, and OIDC verifier configs in CI for alg:none and key leaks."
 branding:
-  icon: key
+  icon: lock
   color: orange
 inputs:
   token-file:
