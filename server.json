@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.borean-dev/jwtlint",
+  "title": "JWTLint",
+  "description": "Audit JWT tokens, JWKS keysets, and OIDC verifier configs in CI for alg:none and key leaks.",
+  "websiteUrl": "https://jwtlint.borean.dev",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com/borean-dev/jwtlint",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/borean-dev/jwtlint/releases/download/v1.0.0/jwtlint-1.0.0.mcpb",
+      "fileSha256": "760a7a4fd9c5345f430d756073ea77575683aad54b6e0adc0f7cf0d53ddd0695",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

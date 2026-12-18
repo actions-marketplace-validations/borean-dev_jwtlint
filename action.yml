@@ -1,0 +1,97 @@
+name: JWTLint Auth & JWKS Security Gate
+author: Borea
+description: "Audit JWT tokens, JWKS keysets, and OIDC verifier configs in CI for alg:none and key leaks."
+branding:
+  icon: key
+  color: orange
+inputs:
+  token-file:
+    description: JWT token file to audit, relative to the checked-out repository
+    default: ''
+  jwks-file:
+    description: JWKS JSON file to audit, relative to the checked-out repository
+    default: jwks.json
+  config-file:
+    description: OIDC verifier config JSON file to audit
+    default: ''
+  token:
+    description: Inline JWT token to audit (prefer token-file or avoid committing tokens)
+    default: ''
+  jwks:
+    description: Inline JWKS JSON string to audit
+    default: ''
+  config:
+    description: Inline OIDC verifier config JSON string to audit
+    default: ''
+  format:
+    description: text, json, markdown, sarif or annotations
+    default: annotations
+  fail-on:
+    description: Minimum severity that fails the job (critical, high, medium, low or none)
+    default: high
+  output:
+    description: Write the report to this path instead of stdout
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: '1.3.13'
+    - shell: bash
+      env:
+        TOKEN_FILE: ${{ inputs.token-file }}
+        JWKS_FILE: ${{ inputs.jwks-file }}
+        CONFIG_FILE: ${{ inputs.config-file }}
+        TOKEN: ${{ inputs.token }}
+        JWKS: ${{ inputs.jwks }}
+        CONFIG: ${{ inputs.config }}
+        FORMAT: ${{ inputs.format }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        OUTPUT: ${{ inputs.output }}
+      run: |
+        set -eu
+        root="${GITHUB_WORKSPACE:-.}"
+        action_path="${GITHUB_ACTION_PATH:-.}"
+        fmt="${FORMAT:-annotations}"
+        fail_on="${FAIL_ON:-high}"
+        args=(check)
+        resolve() {
+          case "$1" in /*) printf '%s' "$1" ;; *) printf '%s' "$root/$1" ;; esac
+        }
+        if [[ -n "${TOKEN_FILE:-}" ]]; then args+=(--token-file "$(resolve "$TOKEN_FILE")"); fi
+        if [[ -n "${JWKS_FILE:-}" ]]; then
+          jwks_path="$(resolve "$JWKS_FILE")"
+          if [[ -f "$jwks_path" ]]; then args+=(--jwks-file "$jwks_path"); fi
+        fi
+        if [[ -n "${CONFIG_FILE:-}" ]]; then
+          config_path="$(resolve "$CONFIG_FILE")"
+          if [[ -f "$config_path" ]]; then args+=(--config-file "$config_path"); fi
+        fi
+        if [[ -n "${TOKEN:-}" ]]; then args+=(--token "$TOKEN"); fi
+        if [[ -n "${JWKS:-}" ]]; then args+=(--jwks "$JWKS"); fi
+        if [[ -n "${CONFIG:-}" ]]; then args+=(--config "$CONFIG"); fi
+        for inline_file in "${FILE:-}" "${INPUT_FILE:-}"; do
+          if [[ -n "$inline_file" && "${#args[@]}" -eq 1 ]]; then
+            file_path="$(resolve "$inline_file")"
+            if [[ -f "$file_path" ]]; then args+=("$file_path"); fi
+          fi
+        done
+        if [[ "${#args[@]}" -eq 1 && -z "${TOKEN_FILE:-}" && -z "${JWKS_FILE:-}" && -z "${CONFIG_FILE:-}" && -z "${TOKEN:-}" && -z "${JWKS:-}" && -z "${CONFIG:-}" ]]; then
+          for candidate in token.jwt token.txt token.jwks jwks.json config.json oidc.json verifier.json; do
+            if [[ -f "$root/$candidate" ]]; then args+=("$(resolve "$candidate")"); break; fi
+          done
+        fi
+        if [[ "${#args[@]}" -gt 1 ]]; then
+          if [[ " ${args[*]} " != *" --token "* && " ${args[*]} " != *" --token-file "* && " ${args[*]} " != *" --jwks "* && " ${args[*]} " != *" --jwks-file "* && " ${args[*]} " != *" --config "* && " ${args[*]} " != *" --config-file "* ]]; then
+            if [[ -f "$root/token.jwt" ]]; then args+=(--token-file "$root/token.jwt"); fi
+          fi
+        fi
+        args+=(--format "$fmt" --fail-on "$fail_on")
+        output_path="${OUTPUT:-}"
+        if [[ -n "$output_path" ]]; then
+          case "$output_path" in /*) ;; *) output_path="$root/$output_path" ;; esac
+          args+=(-o "$output_path")
+        fi
+        if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then args+=(--summary "$GITHUB_STEP_SUMMARY"); fi
+        bun --no-env-file "$action_path/src/cli.ts" "${args[@]}"

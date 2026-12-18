@@ -1,0 +1,18 @@
+{
+  "name": "jwtlint",
+  "version": "1.0.0",
+  "description": "Audit JWT tokens, JWKS keysets, and OIDC verifier configs in CI for alg:none and key leaks.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://jwtlint.borean.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/borean-dev/jwtlint.git"
+  },
+  "bin": {
+    "jwtlint": "src/cli.ts"
+  },
+  "scripts": {
+    "test": "bun test"
+  }
+}
